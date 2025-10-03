@@ -1,0 +1,49 @@
+services:
+  app:
+    image: analytics-api:v1
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # environment:
+    #   - PORT=8090
+    #   - DATABASE_URL=postgresql+psycopg://ayman:toumi8128@db_service:5432/FastDB
+    env_file:
+      - .env
+    ports:
+      - "8090:8090"
+    depends_on:
+      db_service:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8090 --reload 
+
+    volumes:
+      - ./src:/code:rw
+    develop:
+      watch:
+        - action: rebuild
+          path: Dockerfile
+        - action: rebuild
+          path: requirments.txt
+        - action: rebuild
+          path: compose.yaml
+  db_service:
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      - POSTGRES_USER=ayman
+      - POSTGRES_PASSWORD=toumi8128
+      - POSTGRES_DB=FastDB
+    ports:
+      - "5432:5432"
+    expose:
+      - 5432
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ayman -d FastDB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  timescaledb_data:
